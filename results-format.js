@@ -190,7 +190,8 @@
     function summariseSessions(readings, completions) {
         return SESSIONS.map((session) => {
             const s = summariseSession(session, readings);
-            const confirmations = sortNewestFirst(completions.filter((c) => c.practical === session.key), 'completedAt');
+            // A removed confirmation no longer counts, however it got here.
+            const confirmations = sortNewestFirst(completions.filter((c) => c.practical === session.key && !c.removedAt), 'completedAt');
             return {
                 key: session.key, label: session.label, page: session.page,
                 count: s.count, lastAt: s.lastAt, lines: s.lines,

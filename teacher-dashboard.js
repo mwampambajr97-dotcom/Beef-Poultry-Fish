@@ -44,6 +44,10 @@ const completionStatus = document.getElementById('completion-status');
 const completionsSection = document.getElementById('completions-section');
 const completionsCount = document.getElementById('completions-count');
 const completionsBody = document.getElementById('completions-body');
+const completionsStatus = document.getElementById('completions-status');
+const removedDetails = document.getElementById('removed-details');
+const removedSummary = document.getElementById('removed-summary');
+const removedBody = document.getElementById('removed-body');
 
 const summaryCard = document.getElementById('summary-card');
 const summaryText = document.getElementById('summary-text');
@@ -150,25 +154,99 @@ function populateStudentSelect(students) {
     studentSelect.innerHTML = `<option value="" disabled selected>Choose a student&hellip;</option>` + options.join('');
 }
 
+// `completions` is everything, removed ones included: the removed ones go in their
+// own list underneath, so a correction leaves a visible trace.
+let allCompletions = [];
+
 function renderCompletions(completions) {
-    completionsCount.textContent = `${completions.length} completion${completions.length === 1 ? '' : 's'}`;
-    completionsBody.innerHTML = completions.length
-        ? completions.map(completionRowHtml).join('')
-        : `<tr><td colspan="5" class="specimen-empty">No real-lab completions marked yet.</td></tr>`;
+    allCompletions = completions;
+    const active = completions.filter((c) => !c.removedAt);
+    const removed = completions.filter((c) => c.removedAt);
+
+    completionsCount.textContent = `${active.length} completion${active.length === 1 ? '' : 's'}`;
+    completionsBody.innerHTML = active.length
+        ? active.map(completionRowHtml).join('')
+        : `<tr><td colspan="6" class="specimen-empty">No real-lab completions marked yet.</td></tr>`;
     completionsSection.hidden = false;
+
+    removedDetails.hidden = removed.length === 0;
+    removedSummary.textContent = `Removed confirmations (${removed.length})`;
+    removedBody.innerHTML = removed.map(removedRowHtml).join('');
 }
 
 function completionRowHtml(c) {
     return `
-        <tr>
+        <tr data-id="${escapeHtml(c.id)}">
             <td>${escapeHtml(c.studentName || 'Unknown')}</td>
             <td>${escapeHtml(practicalLabel(c.practical))}</td>
             <td>${escapeHtml(c.note || '')}</td>
             <td>${escapeHtml(c.teacherName || '')}</td>
             <td>${escapeHtml(formatWhen(c.completedAt))}</td>
+            <td class="row-actions">${removeButtonHtml(c.id)}</td>
         </tr>
     `;
 }
+
+function removedRowHtml(c) {
+    return `
+        <tr>
+            <td>${escapeHtml(c.studentName || 'Unknown')}</td>
+            <td>${escapeHtml(practicalLabel(c.practical))}</td>
+            <td>${escapeHtml(c.teacherName || '')}</td>
+            <td>${escapeHtml(c.removedByName || '')}</td>
+            <td>${escapeHtml(formatWhen(c.removedAt))}</td>
+        </tr>
+    `;
+}
+
+function removeButtonHtml(id) {
+    return `<button type="button" class="row-action" data-action="remove" data-id="${escapeHtml(id)}">Remove</button>`;
+}
+
+function confirmHtml(id) {
+    return `<span class="row-confirm">Remove this confirmation?
+        <button type="button" class="row-action row-action--danger" data-action="confirm" data-id="${escapeHtml(id)}">Yes, remove</button>
+        <button type="button" class="row-action" data-action="cancel" data-id="${escapeHtml(id)}">Cancel</button></span>`;
+}
+
+function setCompletionsStatus(text, kind) {
+    completionsStatus.textContent = text;
+    completionsStatus.className = 'checklist-submit-status' + (kind ? ` checklist-submit-status--${kind}` : '');
+}
+
+// Removing is two steps on purpose: one careless click must not change a student's record.
+// Only one row can be asking "are you sure?" at a time.
+completionsBody.addEventListener('click', async (event) => {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+    const id = button.dataset.id;
+    const row = button.closest('tr');
+    const cell = row.querySelector('.row-actions');
+    const action = button.dataset.action;
+
+    if (action === 'remove') {
+        completionsBody.querySelectorAll('.row-actions').forEach((c) => {
+            c.innerHTML = removeButtonHtml(c.closest('tr').dataset.id);
+        });
+        cell.innerHTML = confirmHtml(id);
+        setCompletionsStatus('', '');
+    } else if (action === 'cancel') {
+        cell.innerHTML = removeButtonHtml(id);
+    } else if (action === 'confirm') {
+        cell.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+        const item = allCompletions.find((c) => c.id === id);
+        const label = item ? `${item.studentName || 'this student'} (${practicalLabel(item.practical)})` : 'this confirmation';
+        try {
+            await window.Auth.removeCompletion(id);
+            renderCompletions(await window.Auth.getAllCompletions());
+            setCompletionsStatus(`Removed the confirmation for ${label}. It is kept in the list of removed confirmations below.`, 'success');
+        } catch (err) {
+            console.error(err);
+            renderCompletions(allCompletions);
+            setCompletionsStatus('Could not remove it. Check your connection and try again.', 'error');
+        }
+    }
+});
 
 showNonStudent.addEventListener('change', renderReadings);
 

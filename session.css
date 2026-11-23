@@ -662,7 +662,8 @@ stroke-linecap: round;
 
 #readings-table-wrap,
 #completions-table-wrap,
-#entries-table-wrap {
+#entries-table-wrap,
+#removed-table-wrap {
     overflow-x: auto;
     border: 1px solid var(--line);
     border-radius: 10px;
@@ -1359,4 +1360,70 @@ stroke-linecap: round;
     #entries-table-wrap td.specimen-empty::before {
         content: none;
     }
+}
+
+/* Removing a confirmation: the button, its inline "are you sure?", and the removed list */
+.row-action {
+    font: inherit;
+    font-size: 0.8rem;
+    background-color: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+}
+
+.row-action:hover:not(:disabled) {
+    border-color: var(--ink-soft);
+}
+
+.row-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.row-action--danger {
+    border-color: var(--data-warm);
+    color: var(--data-warm);
+    font-weight: 600;
+}
+
+.row-confirm {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    white-space: normal;
+    font-size: 0.8rem;
+}
+
+.removed-details {
+    margin-top: 14px;
+    font-size: 0.88rem;
+}
+
+.removed-details summary {
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-weight: 600;
+}
+
+.removed-note {
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    margin: 8px 0 10px;
+}
+
+/* Teachers type the note, and it can be a full sentence or two; students' names vary too.
+   Both wrap, so one long note cannot stretch the table and push the Remove button off screen. */
+#completions-table-wrap .dashboard-table td:nth-child(1),
+#completions-table-wrap .dashboard-table td:nth-child(3),
+#removed-table-wrap .dashboard-table td:nth-child(1) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#completions-table-wrap .dashboard-table td:nth-child(3) {
+    min-width: 180px;
 }

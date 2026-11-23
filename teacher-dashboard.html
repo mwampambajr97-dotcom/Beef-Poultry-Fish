@@ -108,11 +108,35 @@
                             <th>Note</th>
                             <th>Marked by</th>
                             <th>When</th>
+                            <th aria-label="Actions"></th>
                         </tr>
                     </thead>
                     <tbody id="completions-body"></tbody>
                 </table>
             </div>
+            <p class="checklist-submit-status" id="completions-status" aria-live="polite"></p>
+
+            <details class="removed-details" id="removed-details" hidden>
+                <summary id="removed-summary">Removed confirmations (0)</summary>
+                <p class="removed-note">
+                    Removed by mistake or by correction. They are kept, with who removed them and when,
+                    but hidden from students and from the list above.
+                </p>
+                <div id="removed-table-wrap">
+                    <table class="dashboard-table">
+                        <thead>
+                            <tr>
+                                <th>Student</th>
+                                <th>Practical</th>
+                                <th>Marked by</th>
+                                <th>Removed by</th>
+                                <th>Removed</th>
+                            </tr>
+                        </thead>
+                        <tbody id="removed-body"></tbody>
+                    </table>
+                </div>
+            </details>
         </section>
 
         <section class="session-subcard" id="summary-card" hidden>

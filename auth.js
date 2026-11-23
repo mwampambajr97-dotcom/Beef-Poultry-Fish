@@ -33,7 +33,8 @@ import {
     getDocs,
     query,
     orderBy,
-    where
+    where,
+    updateDoc
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
 
 // ---------- Account actions ----------
@@ -158,6 +159,7 @@ async function getMyCompletions() {
     const snap = await getDocs(query(collection(db, 'completions'), where('studentUid', '==', auth.currentUser.uid)));
     return snap.docs
         .map((d) => ({ id: d.id, ...d.data() }))
+        .filter((c) => !c.removedAt)   // a removed confirmation is never shown to the student
         .sort((a, b) => (b.completedAt || '').localeCompare(a.completedAt || ''));
 }
 
@@ -190,6 +192,22 @@ async function markCompletion(studentUid, studentName, practical, note) {
     return ref.id;
 }
 
+// Removes a confirmation the teacher marked by mistake. It is NOT deleted: it is
+// stamped with who removed it and when, and every normal view hides it. That keeps
+// a trace of the correction (and of who made it) instead of silently erasing the
+// fact that someone once confirmed it. The security rules already let any teacher
+// update a completion, so no rule change is needed.
+async function removeCompletion(id) {
+    if (!auth.currentUser) throw new Error('Not signed in.');
+    const teacherProfile = window.Auth.currentProfile;
+    await updateDoc(doc(db, 'completions', id), {
+        removedAt: new Date().toISOString(),
+        removedBy: auth.currentUser.uid,
+        removedByName: teacherProfile ? teacherProfile.name : ''
+    });
+}
+
+// Everything, including removed ones: the teacher dashboard shows both lists.
 async function getAllCompletions() {
     const snap = await getDocs(query(collection(db, 'completions'), orderBy('completedAt', 'desc')));
     return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -284,6 +302,7 @@ window.Auth = {
     getMyCompletions,
     getAllStudents,
     markCompletion,
+    removeCompletion,
     getAllCompletions,
     safeNextPage,
     currentUser: null,
