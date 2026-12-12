@@ -42,7 +42,9 @@ const curveLine = document.getElementById('curve-line');
 const valPeak = document.getElementById('val-peak');
 const valLabel = document.getElementById('val-label');
 const curveDot = document.getElementById('curve-dot');
-const rigSvg = document.getElementById('rig-svg');
+const machineSvg = document.getElementById('machine-svg');
+const peakDot = document.getElementById('curve-peak-dot');
+const peakLabel = document.getElementById('curve-peak-label');
 const status = document.getElementById('instrument-status');
 
 const grid = document.getElementById('specimen-grid');
@@ -55,7 +57,9 @@ const avgPeak = document.getElementById('avg-peak');
 const readings = []; // { id, sampleId, peakForce }
 let nextId = 1;
 
-ShearRig.renderRig(rigSvg); // the blade, hovering above the sample
+// The whole machine, with the blade hovering above the sample. This also builds the
+// blade-and-sample drawing, and hands it back so the test can be played into it.
+const rigSvg = TextureMachine.render(machineSvg);
 
 form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -70,6 +74,7 @@ form.addEventListener('submit', (event) => {
     status.textContent = 'Blade coming down to touch the sample…';
     curveLine.setAttribute('points', '');
     hideDot();
+    hidePeak();
     valLabel.textContent = 'Force now';
     valPeak.textContent = '0.0 N';
 
@@ -93,6 +98,7 @@ form.addEventListener('submit', (event) => {
 function finishRun(sampleId, peakForce, points) {
     drawCurve(points);
     hideDot();
+    showPeak(points, peakForce);
     valLabel.textContent = 'Peak shear force';
     valPeak.textContent = `${peakForce.toFixed(1)} N`;
 
@@ -125,8 +131,8 @@ function getTruePeakForce(sampleId) {
 
 function simulateCurve(sampleId) {
     const truePeak = getTruePeakForce(sampleId);
-    const peakForce = truePeak + (Math.random() - 0.5) * 2; // ±1N test-to-test variation
-    const peakPosition = randomInRange(0.45, 0.6); // where along the curve the peak occurs
+    const aimedPeak = truePeak + (Math.random() - 0.5) * 2; // ±1N test-to-test variation
+    const bendsAt = randomInRange(0.45, 0.6); // where along the curve the sample gives way
     const pointCount = 40;
     const points = [];
 
@@ -134,40 +140,46 @@ function simulateCurve(sampleId) {
         const t = i / pointCount; // 0 to 1, position along the test
         let force;
 
-        if (t <= peakPosition) {
+        if (t <= bendsAt) {
             // Rising phase, with a little natural noise
-            force = (t / peakPosition) * peakForce;
+            force = (t / bendsAt) * aimedPeak;
         } else {
             // Falling phase after the sample shears
-            const fallT = (t - peakPosition) / (1 - peakPosition);
-            force = peakForce * (1 - fallT) * 0.85;
+            const fallT = (t - bendsAt) / (1 - bendsAt);
+            force = aimedPeak * (1 - fallT) * 0.85;
         }
 
-        force += (Math.random() - 0.5) * (peakForce * 0.04); // small jitter
+        force += (Math.random() - 0.5) * (aimedPeak * 0.04); // small jitter
         points.push({ x: t, y: Math.max(0, force) });
     }
 
-    return { points, peakForce, peakPosition };
+    // The reading is the highest point the machine recorded, which is how the manual
+    // defines the shear force. It is NOT the value the curve was built around: the small
+    // jitter can push a point a little above or below that, and the number shown must
+    // match the top of the curve the student can see.
+    const top = points.reduce((best, p) => (p.y > best.y ? p : best), points[0]);
+    return { points, peakForce: top.y, peakPosition: top.x };
 }
 
 function randomInRange(min, max) {
     return Math.random() * (max - min) + min;
 }
 
-// Converts the 0-1 normalised points into SVG coordinates and draws them
-// Draws the curve. `scaleFrom` fixes the vertical scale, so a curve that is
-// still being drawn does not keep rescaling as it grows.
-function drawCurve(points, scaleFrom = points) {
+// The curve's drawing area, in the units of its <svg>.
+const CURVE = { W: 300, H: 120, PAD: 6 };
+
+// Converts the 0-1 normalised points into drawing coordinates. `scaleFrom` fixes the
+// vertical scale, so a curve still being drawn does not keep rescaling as it grows.
+function curveCoords(points, scaleFrom = points) {
     const maxForce = Math.max(...scaleFrom.map(p => p.y), 1);
-    const svgWidth = 300;
-    const svgHeight = 120;
-    const padding = 6;
-
-    const coords = points.map(p => ({
-        x: p.x * svgWidth,
-        y: svgHeight - padding - (p.y / maxForce) * (svgHeight - padding * 2)
+    return points.map(p => ({
+        x: p.x * CURVE.W,
+        y: CURVE.H - CURVE.PAD - (p.y / maxForce) * (CURVE.H - CURVE.PAD * 2)
     }));
+}
 
+function drawCurve(points, scaleFrom = points) {
+    const coords = curveCoords(points, scaleFrom);
     curveLine.setAttribute('points', coords.map(c => `${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' '));
     return coords[coords.length - 1];
 }
@@ -175,7 +187,9 @@ function drawCurve(points, scaleFrom = points) {
 // The curve as far as the blade has got, with a dot at the tip.
 function drawCurveUpTo(points, t, force) {
     const visible = points.filter(p => p.x <= t);
-    visible.push({ x: t, y: force });
+    // Add the exact tip only if it falls between two stored points; at the very end it
+    // IS the last stored point, and adding it again would repeat it.
+    if (visible.length === 0 || visible[visible.length - 1].x < t - 1e-9) visible.push({ x: t, y: force });
     const tip = drawCurve(visible, points);
     curveDot.setAttribute('cx', tip.x.toFixed(1));
     curveDot.setAttribute('cy', tip.y.toFixed(1));
@@ -184,6 +198,29 @@ function drawCurveUpTo(points, t, force) {
 
 function hideDot() {
     curveDot.setAttribute('visibility', 'hidden');
+}
+
+// Marks the highest point of the finished curve and says what it is, as the software
+// on a real instrument does. These are ordinary page elements laid over the curve (not
+// text inside the stretched drawing, which would be distorted), placed by percentages.
+function showPeak(points, peakForce) {
+    const coords = curveCoords(points);
+    let top = 0;
+    points.forEach((p, i) => { if (p.y > points[top].y) top = i; });
+    const left = `${(coords[top].x / CURVE.W) * 100}%`;
+    const topPct = `${(coords[top].y / CURVE.H) * 100}%`;
+    peakDot.style.left = left;
+    peakDot.style.top = topPct;
+    peakLabel.style.left = left;
+    peakLabel.style.top = topPct;
+    peakLabel.textContent = `${peakForce.toFixed(1)} N`;
+    peakDot.hidden = false;
+    peakLabel.hidden = false;
+}
+
+function hidePeak() {
+    peakDot.hidden = true;
+    peakLabel.hidden = true;
 }
 
 function addSpecimenTicket(reading) {

@@ -30,7 +30,9 @@
     const CX = VIEW.W / 2; // the blade's centre line
 
     const SAMPLE = { x: 60, y: 92, w: 200, h: 50 };    // the strip, seen from the side
-    const BLADE = { halfWidth: 7, length: 56 };
+    // Long enough that the arm holding it stays clear of the sample even at the bottom of the cut.
+    const BLADE = { halfWidth: 7, length: 80 };
+    const PLATE_HEIGHT = 14;
     const CLEAR_TOP = 26;     // before contact, the blade tip hovers this far above the sample
     const CLEAR_BOTTOM = 10;  // at the end, the tip is this far below the sample's underside
     const DENT_MAX = 9;       // deepest the surface presses in, at peak force
@@ -147,7 +149,10 @@
         return `M${CX - w},${top} L${CX + w},${top} L${CX + w},${tipY - 7} L${CX},${tipY} L${CX - w},${tipY - 7} Z`;
     }
 
-    function renderRig(svg) {
+    // `labels: false` leaves out the two small text labels, for use inside a larger
+    // drawing (the full machine), which labels its parts itself.
+    function renderRig(svg, options = {}) {
+        const showLabels = options.labels !== false;
         svg.textContent = '';
         const fill = labToCss(SAMPLE_LAB.L, SAMPLE_LAB.a, SAMPLE_LAB.b);
         const edge = labToCss(SAMPLE_LAB.L - 22, SAMPLE_LAB.a + 2, SAMPLE_LAB.b);
@@ -155,8 +160,8 @@
 
         // The platform, with a slot for the blade to pass into.
         const plate = el('g', { fill: '#4a5663', stroke: '#2c353f', 'stroke-width': 1 });
-        plate.appendChild(el('rect', { x: 36, y: plateY, width: CX - 12 - 36, height: 14, rx: 2 }));
-        plate.appendChild(el('rect', { x: CX + 12, y: plateY, width: 284 - (CX + 12), height: 14, rx: 2 }));
+        plate.appendChild(el('rect', { x: 36, y: plateY, width: CX - 12 - 36, height: PLATE_HEIGHT, rx: 2 }));
+        plate.appendChild(el('rect', { x: CX + 12, y: plateY, width: 284 - (CX + 12), height: PLATE_HEIGHT, rx: 2 }));
         svg.appendChild(plate);
 
         // The strip: one piece until it splits into two.
@@ -174,13 +179,14 @@
         blade.appendChild(el('path', { id: 'rig-blade-shape', fill: '#cfd6dd', stroke: '#8a96a3', 'stroke-width': 1 }));
         svg.appendChild(blade);
 
-        // Two small labels.
-        // Kept well inside the drawing area: a label whose baseline sits on the
-        // edge is cut in half by the picture's boundary.
-        const label = { fill: '#7d8b98', 'font-size': 10, 'font-family': 'IBM Plex Mono, monospace' };
-        const t1 = el('text', { ...label, x: CX + 14, y: 22 }); t1.textContent = 'blade';
-        const t2 = el('text', { ...label, x: SAMPLE.x, y: SAMPLE.y + SAMPLE.h + 22 }); t2.textContent = 'sample: fibres run along the strip';
-        svg.appendChild(t1); svg.appendChild(t2);
+        if (showLabels) {
+            // Kept well inside the drawing area: a label whose baseline sits on the
+            // edge is cut in half by the picture's boundary.
+            const label = { fill: '#7d8b98', 'font-size': 10, 'font-family': 'IBM Plex Mono, monospace' };
+            const t1 = el('text', { ...label, x: CX + 14, y: 22 }); t1.textContent = 'blade';
+            const t2 = el('text', { ...label, x: SAMPLE.x, y: SAMPLE.y + SAMPLE.h + 22 }); t2.textContent = 'sample: fibres run along the strip';
+            svg.appendChild(t1); svg.appendChild(t2);
+        }
 
         setApproach(svg, 0);
     }
@@ -202,6 +208,8 @@
         blade.dataset.dent = geo.dent.toFixed(2);
         blade.dataset.gap = geo.gap.toFixed(2);
         blade.dataset.split = String(geo.split);
+        // Lets a bigger drawing (the machine's arm) follow the blade without this file knowing about it.
+        svg.dispatchEvent(new CustomEvent('rig-paint', { detail: { tipY: geo.tipY } }));
     }
 
     // The blade hovering and coming down to touch the sample: no force yet.
@@ -268,6 +276,7 @@
 
     window.ShearRig = {
         VIEW, SAMPLE, APPROACH_MS, TEST_MS, DENT_MAX, GAP_MAX, CLEAR_TOP, CLEAR_BOTTOM,
+        BLADE_LENGTH: BLADE.length, PLATE_BOTTOM: SAMPLE.y + SAMPLE.h + PLATE_HEIGHT, CX,
         bladeTipY, approachTipY, forceAt, dentDepth, gapWidth, samplePaths, fibrePaths, rigGeometry,
         renderRig, setApproach, setTest, play
     };

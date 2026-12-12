@@ -1427,3 +1427,154 @@ stroke-linecap: round;
 #completions-table-wrap .dashboard-table td:nth-child(3) {
     min-width: 180px;
 }
+
+/* =====================================================
+   TEXTURE ANALYZER: the machine, and the screen beside it
+===================================================== */
+.machine-card {
+    background-color: var(--panel-bg);
+    border-radius: 12px;
+    padding: 16px 18px 14px;
+    margin-bottom: 16px;
+}
+
+.machine-svg {
+    display: block;
+    width: 100%;
+    max-width: 380px;
+    height: auto;
+    margin: 0 auto;
+}
+
+.machine-legend {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 8px 18px;
+    margin: 14px 0 10px;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    color: #c5ced6;
+}
+
+.machine-legend li {
+    display: flex;
+    gap: 10px;
+    align-items: baseline;
+}
+
+.machine-legend b {
+    color: #f2f3f1;
+    font-weight: 600;
+}
+
+.machine-num {
+    flex: none;
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background-color: #d9a066;
+    color: #1b252e;
+    font: 700 0.72rem/19px var(--font-data);
+    text-align: center;
+}
+
+/* The existing curve-and-reading panel, dressed as the software window on a monitor.
+   Nothing inside it changes; only its frame. */
+.monitor {
+    margin-bottom: 8px;
+}
+
+.monitor .instrument {
+    padding: 0 16px 16px;
+    border: 9px solid #303a44;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+.monitor-titlebar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 -16px;
+    padding: 8px 14px;
+    background-color: #1b2630;
+    border-bottom: 1px solid var(--panel-line);
+    font: 0.72rem var(--font-data);
+    letter-spacing: 0.03em;
+    color: #9fb0bd;
+}
+
+.monitor-dots i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 5px;
+    border-radius: 50%;
+    background-color: #3a4854;
+}
+
+.monitor-stand {
+    width: 110px;
+    height: 14px;
+    margin: 0 auto;
+    background: linear-gradient(#3a444e, #2b343d);
+    clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%);
+}
+
+.monitor::after {
+    content: "";
+    display: block;
+    width: 170px;
+    height: 7px;
+    margin: 0 auto;
+    border-radius: 4px;
+    background-color: #2b343d;
+}
+
+.monitor-note {
+    font-size: 0.76rem;
+    color: #7d8b98;
+    width: 100%;
+    margin-top: -4px;
+}
+
+.curve-plot {
+    position: relative;
+}
+
+.curve-axes {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font: 0.66rem var(--font-data);
+    letter-spacing: 0.03em;
+    color: #7d8b98;
+}
+
+.peak-dot {
+    position: absolute;
+    box-sizing: border-box;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background-color: #f2f3f1;
+    border: 2px solid var(--accent);
+    transform: translate(-50%, -50%);
+}
+
+.peak-label {
+    position: absolute;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background-color: rgba(14, 24, 32, 0.92);
+    font: 600 0.78rem var(--font-data);
+    color: #f2f3f1;
+    white-space: nowrap;
+    transform: translate(10px, -50%);
+}
+
+.peak-dot[hidden],
+.peak-label[hidden] {
+    display: none;
+}

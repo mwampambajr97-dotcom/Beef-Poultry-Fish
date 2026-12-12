@@ -65,34 +65,59 @@
         <form id="reading-form" class="entry-row">
             <div class="field">
                 <label for="sample-id">Sample ID</label>
-                <input type="text" id="sample-id" placeholder="B-O1" required>
+                <input type="text" id="sample-id" placeholder="B-01" required>
             </div>
             <button type="submit" id="measure-btn">Run test</button>
         </form>
 
-        <div class="instrument instrument--curve" id="instrument">
-            <svg id="rig-svg" class="rig-svg" viewBox="0 0 320 170" role="img"
-                 aria-label="Side view of a blade coming down through a strip of cooked meat. The meat dents under the blade and splits at the moment the force curve peaks."></svg>
+        <div class="machine-card">
+            <svg id="machine-svg" class="machine-svg" viewBox="0 0 300 330" role="img"
+                 aria-label="A texture analyzer. A blade hangs from an arm that holds a force sensor, and comes down through a strip of cooked meat on the base. The readings appear on the computer screen below."></svg>
+            <ol class="machine-legend">
+                <li><span class="machine-num">1</span> <span><b>Arm</b> &mdash; moves down at a steady, set speed</span></li>
+                <li><span class="machine-num">2</span> <span><b>Load cell</b> &mdash; the force sensor</span></li>
+                <li><span class="machine-num">3</span> <span><b>Blade</b> &mdash; cuts across the muscle fibres</span></li>
+                <li><span class="machine-num">4</span> <span><b>Sample</b> &mdash; a strip cut along the fibres</span></li>
+                <li><span class="machine-num">5</span> <span><b>Control buttons</b> &mdash; for moving the arm when setting up</span></li>
+                <li><span class="machine-num">6</span> <span><b>Emergency stop</b> &mdash; stops the arm at once</span></li>
+            </ol>
             <p class="rig-caption">
-                Illustration, not a photograph. The blade&rsquo;s depth matches the horizontal axis of the
-                curve below, and the strip splits when the force peaks. The sample is cut along its
-                fibres, so the blade cuts across them.
+                Illustration, not a photograph, and a generic drawing of this kind of instrument: your
+                lab&rsquo;s machine may look a little different. The blade&rsquo;s depth matches the horizontal
+                axis of the curve on the screen, and the strip splits when the force peaks.
             </p>
+        </div>
 
-            <div class="curve-wrap">
-                <svg viewBox="0 0 300 120" class="curve-svg" id="curve-svg" preserveAspectRatio="none">
-                    <line x1="0" y1="119" x2="300" y2="119" class="curve-axis" />
-                <polyline id="curve-line" class="curve-line" points="" />
-                    <circle id="curve-dot" class="curve-dot" r="3" cx="0" cy="0" visibility="hidden" />
-                </svg>
-            </div>
-            <div class="instrument-readout instrument-readout--single">
-                <div>
-                    <dt id="val-label">Peak shear force</dt>
-                    <dd id="val-peak">&ndash;</dd>
+        <div class="monitor">
+            <div class="instrument instrument--curve" id="instrument">
+                <div class="monitor-titlebar" aria-hidden="true">
+                    <span class="monitor-dots"><i></i><i></i><i></i></span>
+                    <span>Force against distance</span>
                 </div>
+
+                <div class="curve-wrap">
+                    <div class="curve-plot">
+                        <svg viewBox="0 0 300 120" class="curve-svg" id="curve-svg" preserveAspectRatio="none">
+                            <line x1="0" y1="119" x2="300" y2="119" class="curve-axis" />
+                            <polyline id="curve-line" class="curve-line" points="" />
+                            <circle id="curve-dot" class="curve-dot" r="3" cx="0" cy="0" visibility="hidden" />
+                        </svg>
+                        <span class="peak-dot" id="curve-peak-dot" hidden></span>
+                        <span class="peak-label" id="curve-peak-label" hidden></span>
+                    </div>
+                    <div class="curve-axes" aria-hidden="true"><span>&uarr; Force (N)</span><span>Distance &rarr;</span></div>
+                </div>
+
+                <div class="instrument-readout instrument-readout--single">
+                    <div>
+                        <dt id="val-label">Peak shear force</dt>
+                        <dd id="val-peak">&ndash;</dd>
+                    </div>
+                </div>
+                <p class="monitor-note">The peak shear force is the highest point on the curve.</p>
+                <p class="instrument-status" id="instrument-status">Enter a sample ID to begin.</p>
             </div>
-            <p class="instrument-status" id="instrument-status">Enter a sample ID to begin.</p>
+            <div class="monitor-stand" aria-hidden="true"></div>
         </div>
 </section>
 
@@ -123,6 +148,7 @@
 <script src="seeded-random.js"></script>
 <script src="draw-utils.js"></script>
 <script src="shear-rig.js"></script>
+<script src="texture-machine.js"></script>
 <script src="texture-analyzer.js"></script>
     <script type="module" src="auth.js"></script>
 </body>
